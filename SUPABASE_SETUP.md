@@ -53,7 +53,7 @@ Configure a Stripe webhook for `checkout.session.completed`, `checkout.session.a
 
 The AI quiz, notes, roadmap, tutor, and document tools call the authenticated `ai-generate` Edge Function. Gemini is the primary provider and OpenRouter is the configured fallback. Provider credentials remain server-side; do not put them in `.env`, a `VITE_*` variable, or frontend code. If Gemini/OpenRouter keys were previously used as `VITE_*` values, rotate them because earlier builds could have exposed them to browsers.
 
-Apply the rate-limit migration and deploy the function:
+Deploy the function:
 
 ```sh
 pnpm supabase:migrate:up
@@ -69,7 +69,7 @@ supabase secrets set OPENROUTER_API_KEY="your-openrouter-api-key" OPENROUTER_FAL
 
 The Gemini model secret is named `GEMINI_MODEL` (not `GEMINI_PRIMARY_MODEL`). The OpenRouter key and model are optional if you do not want fallback; if you set the key, also set its model. Confirm the model IDs are enabled for your provider accounts. For local Edge Function development, put the values in `supabase/functions/.env` (ignored by this repo's `.gitignore`) and run `supabase functions serve ai-generate --env-file supabase/functions/.env`; the project-root `.env` is not automatically loaded by the Edge Function runtime.
 
-The function defaults to one retry, a 30-second request timeout, a limit of 5 requests per minute and 50 per UTC day per user, and an 8,000-character prompt limit. These can be overridden with `AI_MAX_RETRIES`, `AI_REQUEST_TIMEOUT_MS`, `AI_RATE_LIMIT_PER_MINUTE`, `AI_RATE_LIMIT_PER_DAY`, and `AI_MAX_MESSAGE_LENGTH` Edge Function secrets. The fallback handles text, images, PDFs, and plain-text attachments; no provider credentials are sent to the browser. The Edge Function does not save prompts or results; existing app history tables and UI writes remain in use.
+The function defaults to one retry, a 30-second request timeout, and an 8,000-character prompt limit. These can be overridden with `AI_MAX_RETRIES`, `AI_REQUEST_TIMEOUT_MS`, and `AI_MAX_MESSAGE_LENGTH` Edge Function secrets. There is no application-level per-user AI request rate limit. The fallback handles text, images, PDFs, and plain-text attachments; no provider credentials are sent to the browser. The Edge Function does not save prompts or results; existing app history tables and UI writes remain in use.
 
 The document hub processes user-selected files without persisting uploads; the app has no profile-image upload flow. Therefore no Storage bucket is created by this migration. Create a private bucket with per-user path policies before adding persisted uploads.
 

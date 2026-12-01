@@ -3,7 +3,6 @@ import { supabase } from "../lib/supabase";
 const AI_ERROR_MESSAGES = {
   highDemand:
     "ZicZo AI is experiencing high demand right now. Please wait a moment and try again.",
-  usageLimit: "You've reached your AI usage limit. Please try again later.",
   unexpected:
     "Something went wrong while generating your response. Please try again.",
   invalidRequest:
@@ -32,8 +31,6 @@ function getErrorMessage(code: unknown, status: number): string {
   switch (code) {
     case "high_demand":
       return AI_ERROR_MESSAGES.highDemand;
-    case "usage_limit":
-      return AI_ERROR_MESSAGES.usageLimit;
     case "invalid_request":
     case "payload_too_large":
       return AI_ERROR_MESSAGES.invalidRequest;
@@ -43,7 +40,7 @@ function getErrorMessage(code: unknown, status: number): string {
       return AI_ERROR_MESSAGES.unexpected;
     default:
       if (status === 401) return AI_ERROR_MESSAGES.unauthenticated;
-      if (status === 429) return AI_ERROR_MESSAGES.usageLimit;
+      if (status === 429) return AI_ERROR_MESSAGES.highDemand;
       if (status === 413) return AI_ERROR_MESSAGES.invalidRequest;
       return AI_ERROR_MESSAGES.unexpected;
   }

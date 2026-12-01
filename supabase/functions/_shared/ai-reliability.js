@@ -1,7 +1,6 @@
 export const AI_MESSAGES = Object.freeze({
   highDemand:
     "ZicZo AI is experiencing high demand right now. Please wait a moment and try again.",
-  usageLimit: "You've reached your AI usage limit. Please try again later.",
   unexpected:
     "Something went wrong while generating your response. Please try again.",
   invalidRequest: "Your AI request is invalid or too long. Please review it and try again.",
@@ -461,24 +460,6 @@ export async function handleAIRequest(request, dependencies) {
 
     const rawPayload = await readJsonBody(request, config.maxBodyBytes);
     const payload = assertPayload(rawPayload, config);
-    const limit = await dependencies.consumeLimit(
-      user.id,
-      config.rateLimitPerMinute,
-      config.rateLimitPerDay,
-    );
-
-    if (!limit?.allowed) {
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil(Number(limit?.retryAfterSeconds) || 60),
-      );
-      return jsonResponse(
-        429,
-        { code: "usage_limit", message: AI_MESSAGES.usageLimit },
-        { "Retry-After": String(retryAfterSeconds) },
-      );
-    }
-
     const text = await generateWithFallback({
       payload,
       primary: dependencies.generatePrimary,

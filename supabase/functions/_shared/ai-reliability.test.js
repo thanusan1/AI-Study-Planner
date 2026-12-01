@@ -16,8 +16,6 @@ const config = {
   maxSystemPromptLength: 20_000,
   maxAttachmentBytes: 3,
   maxBodyBytes: 1_000,
-  rateLimitPerMinute: 5,
-  rateLimitPerDay: 50,
 };
 
 test("retries network failures and switches providers after primary failure", async () => {
@@ -150,8 +148,7 @@ test("clears the attempt timeout before waiting between retries", async () => {
   assert.equal(attemptSignals[0].aborted, false);
 });
 
-test("rejects oversized attachment data before invoking the limiter", async () => {
-  let limitCalls = 0;
+test("rejects oversized attachment data before generation", async () => {
   const response = await handleAIRequest(
     new Request("https://example.test/ai", {
       method: "POST",
@@ -164,20 +161,14 @@ test("rejects oversized attachment data before invoking the limiter", async () =
     {
       config,
       authenticate: async () => ({ id: "user-1" }),
-      consumeLimit: async () => {
-        limitCalls += 1;
-        return { allowed: true };
-      },
       generatePrimary: async () => "unused",
     },
   );
 
   assert.equal(response.status, 400);
-  assert.equal(limitCalls, 0);
 });
 
-test("enforces the configured prompt character limit before rate limiting", async () => {
-  let limitCalls = 0;
+test("enforces the configured prompt character limit before generation", async () => {
   const response = await handleAIRequest(
     new Request("https://example.test/ai", {
       method: "POST",
@@ -186,19 +177,14 @@ test("enforces the configured prompt character limit before rate limiting", asyn
     {
       config: { ...config, maxBodyBytes: 10_000 },
       authenticate: async () => ({ id: "user-1" }),
-      consumeLimit: async () => {
-        limitCalls += 1;
-        return { allowed: true };
-      },
       generatePrimary: async () => "unused",
     },
   );
 
   assert.equal(response.status, 400);
-  assert.equal(limitCalls, 0);
 });
 
-test("requires authentication and reports rate limits with the exact message", async () => {
+test("requires authentication and allows repeated requests without an app rate limit", async () => {
   const unauthenticated = await handleAIRequest(
     new Request("https://example.test/ai", {
       method: "POST",
@@ -208,7 +194,7 @@ test("requires authentication and reports rate limits with the exact message", a
   );
   assert.equal(unauthenticated.status, 401);
 
-  const limited = await handleAIRequest(
+  const allowed = await handleAIRequest(
     new Request("https://example.test/ai", {
       method: "POST",
       body: JSON.stringify({ prompt: "Explain gravity" }),
@@ -216,17 +202,9 @@ test("requires authentication and reports rate limits with the exact message", a
     {
       config,
       authenticate: async () => ({ id: "user-1" }),
-      consumeLimit: async () => ({
-        allowed: false,
-        retryAfterSeconds: 30,
-      }),
-      generatePrimary: async () => "unused",
+      generatePrimary: async () => "Gravity is the force...",
     },
   );
-  assert.equal(limited.status, 429);
-  assert.deepEqual(await limited.json(), {
-    code: "usage_limit",
-    message: AI_MESSAGES.usageLimit,
-  });
-  assert.equal(limited.headers.get("retry-after"), "30");
+  assert.equal(allowed.status, 200);
+  assert.equal((await allowed.json()).text, "Gravity is the force...");
 });

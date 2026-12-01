@@ -37,8 +37,6 @@ const requiredEnv = (name: string): string => {
 const readConfig = () => ({
   maxRetries: readInteger("AI_MAX_RETRIES", 1, 0, 5),
   requestTimeoutMs: readInteger("AI_REQUEST_TIMEOUT_MS", 30_000, 1_000, 120_000),
-  rateLimitPerMinute: readInteger("AI_RATE_LIMIT_PER_MINUTE", 5, 1, 10_000),
-  rateLimitPerDay: readInteger("AI_RATE_LIMIT_PER_DAY", 50, 1, 1_000_000),
   maxMessageLength: readInteger("AI_MAX_MESSAGE_LENGTH", 8_000, 1, 100_000),
   maxSystemPromptLength: SYSTEM_PROMPT_LIMIT,
   maxAttachmentBytes: ATTACHMENT_LIMIT,
@@ -385,10 +383,6 @@ Deno.serve(async (request) => {
     validateProviderConfig();
     const supabaseUrl = requiredEnv("SUPABASE_URL");
     const supabaseAnonKey = requiredEnv("SUPABASE_ANON_KEY");
-    const serviceRoleKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
-    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
 
     return await handleAIRequest(request, {
       config,
@@ -416,29 +410,6 @@ Deno.serve(async (request) => {
         }
         if (error || !user) return null;
         return { id: user.id };
-      },
-      consumeLimit: async (
-        userId: string,
-        perMinute: number,
-        perDay: number,
-      ) => {
-        const { data, error } = await adminClient.rpc(
-          "consume_ai_request_limit",
-          {
-            p_user_id: userId,
-            p_per_minute_limit: perMinute,
-            p_per_day_limit: perDay,
-          },
-        );
-        if (error) throw new Error("AI rate limit store unavailable.");
-        const result = Array.isArray(data) ? data[0] : data;
-        if (!result || typeof result.allowed !== "boolean") {
-          throw new Error("AI rate limit store returned an invalid result.");
-        }
-        return {
-          allowed: result.allowed,
-          retryAfterSeconds: Number(result.retry_after_seconds) || 0,
-        };
       },
       generatePrimary: createGeminiProvider(),
       generateFallback: Deno.env.get("OPENROUTER_API_KEY")?.trim()
