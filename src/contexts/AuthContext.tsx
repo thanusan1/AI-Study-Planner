@@ -78,8 +78,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const login = async (email: string, password: string) => {
-    await authService.login(email, password);
-    await checkAuth();
+    const signedInUser = await authService.login(email, password);
+    setUser(signedInUser);
+    setError(null);
   };
 
   const register = async (email: string, password: string, name: string) => {
