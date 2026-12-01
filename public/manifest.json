@@ -1,0 +1,21 @@
+{
+  "name": "ZicZo AI",
+  "short_name": "ZicZo AI",
+  "description": "Your Personal AI Learning Workspace. Study Smarter. Achieve More.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#6C3AED",
+  "background_color": "#F8FAFC",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "short_name": "Home",     "url": "/#dashboard" },
+    { "name": "Tasks",     "short_name": "Tasks",    "url": "/#tasks" },
+    { "name": "Pomodoro",  "short_name": "Pomodoro", "url": "/#pomodoro" }
+  ],
+  "screenshots": []
+}

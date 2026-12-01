@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ZicZo Z icon">
+  <defs>
+    <linearGradient id="zGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D000F5"/>
+      <stop offset="0.42" stop-color="#4524FF"/>
+      <stop offset="0.76" stop-color="#087BFF"/>
+      <stop offset="1" stop-color="#08C9E8"/>
+    </linearGradient>
+    <linearGradient id="foldGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#132BFF"/>
+      <stop offset="1" stop-color="#00C7E8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <path d="M116 116h248c25 0 39 29 21 47L170 358h226c0 0-34 44-70 44H127c-27 0-40-31-20-50l215-196H82c0 0 15-40 34-40Z" fill="url(#zGradient)"/>
+  <path d="M170 358h226c0 0-34 44-70 44H127c-15 0-26-9-29-21 19 11 43 6 72-23Z" fill="url(#foldGradient)" opacity=".96"/>
+</svg>
