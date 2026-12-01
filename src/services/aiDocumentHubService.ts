@@ -1,16 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const getGeminiConfig = () => {
-  return import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-};
-
-const GEMINI_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-];
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { requestAI } from "./aiRequestService";
 
 const getSystemPrompt = (taskType: "summary" | "roadmap" | "quiz" | "flashcards", options?: any) => {
   switch (taskType) {
@@ -72,17 +60,6 @@ export const processDocumentWithAI = async (
   taskType: "summary" | "roadmap" | "quiz" | "flashcards",
   options?: any
 ): Promise<string> => {
-  const geminiApiKey = getGeminiConfig();
-
-  if (!geminiApiKey || geminiApiKey.trim() === "") {
-    throw new Error(
-      "Direct Gemini API Key is missing. Document processing requires a valid VITE_GEMINI_API_KEY in the environment."
-    );
-  }
-
-  const genAI = new GoogleGenerativeAI(geminiApiKey);
-  let lastError: unknown = null;
-
   const promptText = 
     taskType === "summary" ? "Please generate a detailed summary of this study material." :
     taskType === "roadmap" ? "Please generate a learning roadmap from this study material." :
@@ -91,45 +68,9 @@ export const processDocumentWithAI = async (
 
   const systemPrompt = getSystemPrompt(taskType, options);
 
-  for (let i = 0; i < GEMINI_MODELS.length; i++) {
-    const modelName = GEMINI_MODELS[i];
-    try {
-      console.log(`[DocHub] Trying Gemini model: ${modelName}...`);
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        systemInstruction: systemPrompt,
-      });
-
-      const result = await model.generateContent({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                inlineData: {
-                  data: base64Data,
-                  mimeType: mimeType,
-                },
-              },
-              { text: promptText },
-            ],
-          },
-        ],
-      });
-
-      const responseText = result.response.text();
-      if (!responseText) {
-        throw new Error("Empty response received from the AI model.");
-      }
-      return responseText;
-    } catch (error) {
-      lastError = error;
-      console.warn(`[DocHub] Failed with ${modelName}, trying next...`, error);
-      if (i < GEMINI_MODELS.length - 1) {
-        await delay(2000);
-      }
-    }
-  }
-
-  throw lastError || new Error("All Gemini models failed to process the document. Please try again.");
+  return requestAI({
+    prompt: promptText,
+    systemPrompt,
+    attachment: { data: base64Data, mimeType },
+  });
 };

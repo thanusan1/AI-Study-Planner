@@ -1,6 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { requestAI } from "./aiRequestService";
 
 const SYSTEM_PROMPT = `You are an advanced AI Educational Tutor and Quiz Evaluation Engine.
 
@@ -106,104 +104,11 @@ type EvaluateQuizInput = {
   studentAnswers: string;
 };
 
-const getOpenRouterConfig = () => {
-  const apiKey = import.meta.env.VITE_OPENROUTER_API_KEY as string | undefined;
-  const model =
-    (import.meta.env.VITE_OPENROUTER_MODEL as string | undefined) ||
-    "google/gemma-4-26b-a4b-it:free";
-
-  return { apiKey, model };
-};
-
-const getGeminiConfig = () => {
-  return import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
-};
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const GEMINI_MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
-];
-
-export const callAIProvider = async (content: string, systemPrompt?: string) => {
-  const geminiApiKey = getGeminiConfig();
-
-  if (geminiApiKey && geminiApiKey.trim() !== "") {
-    // Use Official direct Gemini API — try multiple models to handle per-model rate limits
-    const genAI = new GoogleGenerativeAI(geminiApiKey);
-    let lastError: unknown = null;
-
-    for (let i = 0; i < GEMINI_MODELS.length; i++) {
-      const modelName = GEMINI_MODELS[i];
-      try {
-        console.log(`Trying Gemini model: ${modelName}...`);
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          systemInstruction: systemPrompt || SYSTEM_PROMPT,
-        });
-
-        const result = await model.generateContent({
-          contents: [{ role: "user", parts: [{ text: content }] }],
-        });
-
-        return result.response.text();
-      } catch (error) {
-        lastError = error;
-        console.warn(
-          `Failed with ${modelName}${i < GEMINI_MODELS.length - 1 ? `, trying ${GEMINI_MODELS[i + 1]}...` : " (last model)"}`,
-          error,
-        );
-        // Small delay before trying the next model to avoid rapid-fire requests
-        if (i < GEMINI_MODELS.length - 1) {
-          await delay(2000);
-        }
-      }
-    }
-
-    // All Gemini models failed — check if OpenRouter is available before throwing
-    const { apiKey: orKey } = getOpenRouterConfig();
-    if (!orKey) {
-      throw lastError || new Error("All Gemini models failed due to rate limits. Please wait a minute and try again.");
-    }
-    console.warn("All Gemini models rate-limited, falling back to OpenRouter...");
-  }
-
-  // Fallback to OpenRouter
-  const { apiKey, model } = getOpenRouterConfig();
-  if (!apiKey) {
-    throw new Error("No Gemini API key or OpenRouter API key found in .env");
-  }
-
-  const referer =
-    typeof window === "undefined" ? "http://localhost" : window.location.origin;
-  const response = await fetch(OPENROUTER_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": referer,
-      "X-Title": "ZicZo AI Quiz",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt || SYSTEM_PROMPT },
-        { role: "user", content },
-      ],
-      temperature: 0.7,
-    }),
+export const callAIProvider = async (content: string, systemPrompt?: string) =>
+  requestAI({
+    prompt: content,
+    systemPrompt: systemPrompt || SYSTEM_PROMPT,
   });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "OpenRouter request failed");
-  }
-
-  const data = await response.json();
-  return data?.choices?.[0]?.message?.content as string;
-};
 
 export const generateQuiz = async (input: GenerateQuizInput) => {
   const prompt = `Generate a quiz using the following settings:

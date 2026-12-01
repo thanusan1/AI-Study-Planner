@@ -69,7 +69,6 @@ const QuizSlide = () => (
 export const Auth: React.FC<AuthProps> = ({ onBackToHome }) => {
   const {
     login,
-    loginWithGoogle,
     register,
     passwordRecovery,
     requestPasswordReset,
@@ -136,19 +135,6 @@ export const Auth: React.FC<AuthProps> = ({ onBackToHome }) => {
       toast.success("Welcome back to ZicZo AI!");
     } catch (error: any) {
       toast.error(error.message || "Login failed. Please check your credentials.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    try {
-      await loginWithGoogle();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to continue with Google.",
-      );
     } finally {
       setIsLoading(false);
     }
@@ -647,25 +633,6 @@ export const Auth: React.FC<AuthProps> = ({ onBackToHome }) => {
                   </motion.form>
                 )}
               </AnimatePresence>
-
-              {!passwordRecovery && !showForgotPassword && (
-                <div className="mt-5 space-y-4">
-                  <div className="flex items-center gap-3 text-[10px] text-gray-500">
-                    <span className="h-px flex-1 bg-white/10" />
-                    Or continue with
-                    <span className="h-px flex-1 bg-white/10" />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white"
-                    onClick={() => void handleGoogleSignIn()}
-                    disabled={isLoading}
-                  >
-                    Continue with Google
-                  </Button>
-                </div>
-              )}
 
             </div>
           </div>

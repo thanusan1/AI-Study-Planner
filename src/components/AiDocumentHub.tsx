@@ -474,8 +474,8 @@ export const AiDocumentHub: React.FC = () => {
     try {
       const output = await processDocumentWithAI(base64Data, mimeType, taskType);
       
-      if (!output || output.includes("Direct Gemini API Key is missing")) {
-        throw new Error("AI Processing failed. Make sure your Gemini API Key is active.");
+      if (!output) {
+        throw new Error("AI processing returned an empty response. Please try again.");
       }
 
       setResult(output);

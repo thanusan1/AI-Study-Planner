@@ -8,7 +8,6 @@ interface AuthContextType {
   error: string | null;
   passwordRecovery: boolean;
   login: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<boolean>;
   logout: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
@@ -83,10 +82,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     await checkAuth();
   };
 
-  const loginWithGoogle = async () => {
-    await authService.loginWithGoogle();
-  };
-
   const register = async (email: string, password: string, name: string) => {
     const result = await authService.register(email, password, name);
     if (result.requiresEmailConfirmation) return true;
@@ -116,7 +111,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         error,
         passwordRecovery,
         login,
-        loginWithGoogle,
         register,
         logout,
         requestPasswordReset,
