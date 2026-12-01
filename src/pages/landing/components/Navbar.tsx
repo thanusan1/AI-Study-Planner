@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Download, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "../../../app/components/ui/button";
 import { Logo } from "../../../components/branding/Logo";
-import { requestPwaInstall } from "../../../utils/pwaInstall";
 import {
   LANDING_NAV_ITEMS,
   SIGN_IN_PATH,
@@ -89,15 +88,6 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         <div className="hidden items-center gap-2 xl:flex">
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-xl border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200"
-            onClick={requestPwaInstall}
-          >
-            <Download aria-hidden="true" className="h-4 w-4" />
-            Install App
-          </Button>
           <Button
             asChild
             variant="ghost"
@@ -186,18 +176,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
             </Button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-2 w-full rounded-xl border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              requestPwaInstall();
-            }}
-          >
-            <Download aria-hidden="true" className="h-4 w-4" />
-            Install App
-          </Button>
         </div>
       </nav>
     </header>

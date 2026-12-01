@@ -24,6 +24,7 @@ import {
   GraduationCap,
   CreditCard,
   LogOut,
+  Download,
   Moon,
   Sun,
   Menu,
@@ -32,6 +33,7 @@ import {
   Users,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { requestPwaInstall } from "../utils/pwaInstall";
 
 const Auth = React.lazy(() => import("../components/Auth").then((m) => ({ default: m.Auth })));
 const Dashboard = React.lazy(() => import("../components/Dashboard").then((m) => ({ default: m.Dashboard })));
@@ -129,18 +131,29 @@ const Sidebar: React.FC<{
       {/* Mobile top bar */}
       <div className="lg:hidden sticky top-0 z-40 flex items-center justify-between p-4 border-b border-border bg-card/90 backdrop-blur-md">
         <Logo size="dashboard" />
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-xl hover:bg-accent"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
+            onClick={requestPwaInstall}
+          >
+            <Download className="h-4 w-4" />
+            Install App
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-xl hover:bg-accent"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* Desktop Sidebar & Mobile Menu */}
@@ -197,6 +210,15 @@ const Sidebar: React.FC<{
               })}
             </div>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="hidden w-full justify-start gap-3 rounded-xl lg:flex"
+            onClick={requestPwaInstall}
+          >
+            <Download className="h-5 w-5" />
+            <span className="text-sm">Install App</span>
+          </Button>
         </div>
 
         {/* Profile Card & Bottom Actions */}
