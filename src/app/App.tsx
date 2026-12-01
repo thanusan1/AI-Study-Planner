@@ -9,6 +9,7 @@ import { PomodoroProvider } from "../contexts/PomodoroContext";
 import { Button } from "./components/ui/button";
 import { Toaster } from "./components/ui/sonner";
 import { ThemeProvider } from "next-themes";
+import { toast } from "sonner";
 import databaseService from "../services/databaseService";
 import planService from "../services/planService";
 import {
@@ -268,7 +269,7 @@ const Sidebar: React.FC<{
 };
 
 const AppContent: React.FC = () => {
-  const { user, loading, error: authError, passwordRecovery } = useAuth();
+  const { user, loading, error: authError, passwordRecovery, logout } = useAuth();
   const [currentPage, setCurrentPage] = useState<Page>("landing");
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingStatus, setOnboardingStatus] = useState({
@@ -277,6 +278,18 @@ const AppContent: React.FC = () => {
     hasExam: false,
   });
   const pageContentRef = useRef<HTMLDivElement>(null);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      setCurrentPage("landing");
+    } catch (error) {
+      console.error("Failed to log out:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to log out. Please try again.",
+      );
+    }
+  };
 
   const loadOnboardingStatus = useCallback(async () => {
     if (!user) return;
@@ -429,7 +442,11 @@ const AppContent: React.FC = () => {
   return (
     <div className="flex flex-col lg:flex-row bg-slate-50 dark:bg-slate-950 min-h-screen">
       <Sidebar currentPage={currentPage} onPageChange={setCurrentPage} />
-      <BottomTabBar currentPage={currentPage} onPageChange={setCurrentPage} />
+      <BottomTabBar
+        currentPage={currentPage}
+        onPageChange={setCurrentPage}
+        onLogout={handleLogout}
+      />
       <main className="flex-1 w-full min-w-0 transition-all duration-300 pb-20 lg:pb-0">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
           <Suspense fallback={<div className="min-h-[400px] flex items-center justify-center"><Logo size="dashboard" /></div>}>

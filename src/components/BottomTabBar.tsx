@@ -14,6 +14,7 @@ import {
   GraduationCap,
   CreditCard,
   X,
+  LogOut,
 } from "lucide-react";
 
 type Page =
@@ -33,6 +34,7 @@ type Page =
 interface BottomTabBarProps {
   currentPage: Page | string;
   onPageChange: (page: Page) => void;
+  onLogout: () => void | Promise<void>;
 }
 
 const mainTabs = [
@@ -56,6 +58,7 @@ const moreItems = [
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   currentPage,
   onPageChange,
+  onLogout,
 }) => {
   const [showMore, setShowMore] = useState(false);
 
@@ -74,7 +77,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
       {/* More menu panel */}
       {showMore && (
         <div className="fixed bottom-16 left-0 right-0 z-50 lg:hidden animate-in slide-in-from-bottom-4 duration-300">
-          <div className="mx-3 mb-2 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
+          <div className="mx-3 mb-2 max-h-[calc(100dvh-5rem)] overflow-y-auto bg-card border border-border rounded-2xl shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 More Features
@@ -110,6 +113,17 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 );
               })}
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowMore(false);
+                void onLogout();
+              }}
+              className="flex w-full items-center gap-2 border-t border-border px-4 py-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/5"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </button>
           </div>
         </div>
       )}
