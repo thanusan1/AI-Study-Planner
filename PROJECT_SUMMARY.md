@@ -7,7 +7,7 @@ ZicZo AI is a responsive React/TypeScript application for planning coursework an
 - **Frontend:** React, Vite, TypeScript, Tailwind CSS
 - **Backend:** Supabase Auth, PostgreSQL, Row Level Security, Realtime, and Edge Functions
 - **AI:** Existing provider integrations remain client-side and retain their current feature flows
-- **Payments:** Stripe Checkout and webhook processing through Supabase Edge Functions
+- **Plan management:** Authenticated Supabase database functions activate Pro and Premium without payment
 
 ## Database
 
@@ -17,6 +17,6 @@ Personal records are owner-scoped by RLS. Topic and task relationships are const
 
 ## Setup
 
-Follow [QUICKSTART.md](./QUICKSTART.md) to run locally and [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) to create the database, configure authentication, and deploy server functions.
+Follow [QUICKSTART.md](./QUICKSTART.md) to run locally and [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) to create the database, configure authentication, and deploy the AI function.
 
 Existing records and accounts require an explicit export/import and identity-mapping operation; schema deployment alone does not migrate data.

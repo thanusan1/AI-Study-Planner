@@ -12,7 +12,6 @@ import {
   HelpCircle,
   TrendingUp,
   RefreshCw,
-  Flame,
   Check
 } from "lucide-react";
 import planService, { UserPlan, UsageLog, Invoice } from "../services/planService";
@@ -34,8 +33,6 @@ export const Billing: React.FC = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Payment toggle & modal state
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
   const [planActionLoading, setPlanActionLoading] = useState(false);
 
   useEffect(() => {
@@ -98,46 +95,24 @@ export const Billing: React.FC = () => {
     return { color: "bg-emerald-500", text: "Healthy Balance", textColor: "text-emerald-500", border: "border-emerald-500/20" };
   }, [usagePercentage]);
 
-  // ========== PLAN UPGRADE ACTIONS ==========
+  // ========== PLAN ACTIVATION ==========
   const handleUpgradeClick = async (planType: "pro" | "premium") => {
     if (!userId) {
       toast.error("You must be signed in to change plans.");
       return;
     }
     setPlanActionLoading(true);
-    const toastId = toast.loading(
-      planType === "premium"
-        ? "Activating complimentary Premium..."
-        : "Connecting to Stripe Gateway for Scholar Pro...",
-    );
+    const planName = planType === "pro" ? "Scholar Pro" : "Premium";
+    const toastId = toast.loading(`Activating complimentary ${planName}...`);
     try {
-      if (planType === "premium") {
-        const updatedPlan = await planService.activatePremium(userId);
-        setPlan(updatedPlan);
-        toast.dismiss(toastId);
-        toast.success("Premium is active. No payment required.");
-        return;
-      }
-
-      const checkoutUrl = await planService.createStripeCheckoutSession(userId, planType, billingCycle);
+      const updatedPlan = await planService.activatePlan(userId, planType);
+      setPlan(updatedPlan);
       toast.dismiss(toastId);
-      toast.success("Redirecting to Stripe secure checkout...");
-      window.location.href = checkoutUrl;
+      toast.success(`${planName} is active. No payment required.`);
     } catch (err) {
       toast.dismiss(toastId);
-      console.error(
-        planType === "premium"
-          ? "Failed to activate Premium plan:"
-          : "Stripe checkout failed:",
-        err,
-      );
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : planType === "premium"
-            ? "Unable to activate Premium."
-            : "Unable to start secure Stripe checkout.",
-      );
+      console.error(`Failed to activate ${planName}:`, err);
+      toast.error(err instanceof Error ? err.message : `Unable to activate ${planName}.`);
     } finally {
       setPlanActionLoading(false);
     }
@@ -151,18 +126,6 @@ export const Billing: React.FC = () => {
       toast.success("Downgraded to Free Plan. Your premium notes remain locked and preserved safely.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to request plan change.");
-    }
-  };
-
-  const triggerFreeTrial = async () => {
-    try {
-      if (!userId) throw new Error("You must be signed in to activate a trial.");
-      toast.info("Activating 7-Day Scholar Pro Trial...");
-      const trialPlan = await planService.activateTrial(userId);
-      setPlan(trialPlan);
-      toast.success("🚀 Active: 7-Day Scholar Pro Trial Activated! No credit card required.");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to start free trial");
     }
   };
 
@@ -278,50 +241,15 @@ export const Billing: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* ─── TRIAL PROMO (IF FREE) ─── */}
-      {currentPlan === "free" && (
-        <div className="rounded-3xl p-5 border border-indigo-500/20 bg-indigo-500/5 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-500 shrink-0">
-              <Flame className="w-5 h-5 animate-pulse" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-foreground">Want to test drive our Scholar Pro tools?</h4>
-              <p className="text-xs text-muted-foreground">Activate a 7-day Pro Free Trial instantly. No credit card required. Cancel anytime.</p>
-            </div>
-          </div>
-          <Button onClick={triggerFreeTrial} className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shrink-0">
-            Start Pro Trial Free
-          </Button>
-        </div>
-      )}
-
       {/* ─── PLAN COMPARISON PRICING ROW ─── */}
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-foreground flex items-center gap-2">
               <Zap className="w-5 h-5 text-indigo-500" />
-              Compare Pricing & Plans
+              Available Plans
             </h2>
-            <p className="text-muted-foreground text-xs sm:text-sm">Choose the correct volume subscription to match your academic schedule.</p>
-          </div>
-
-          {/* Billing Cycle Toggle */}
-          <div className="inline-flex p-1 rounded-2xl bg-white/5 border border-white/10 max-w-xs shrink-0 self-start sm:self-center">
-            <button
-              onClick={() => setBillingCycle("monthly")}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${billingCycle === "monthly" ? "bg-indigo-600 text-white shadow" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setBillingCycle("yearly")}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${billingCycle === "yearly" ? "bg-indigo-600 text-white shadow" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <span>Yearly</span>
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-500 font-extrabold text-[9px]">Save 33%</span>
-            </button>
+            <p className="text-muted-foreground text-xs sm:text-sm">Choose the tools you need. Pro and Premium activate at no cost.</p>
           </div>
         </div>
 
@@ -382,11 +310,8 @@ export const Billing: React.FC = () => {
               <span className="text-[10px] font-extrabold text-violet-500 uppercase tracking-widest">Scholar Pro</span>
               <CardTitle className="text-xl font-bold mt-1">Pro Plan ⭐</CardTitle>
               <CardDescription className="text-xs">University students & learners</CardDescription>
-              <div className="pt-2 font-black text-2xl flex items-baseline gap-1.5">
-                <span>{billingCycle === "monthly" ? "LKR 1,500" : "LKR 12,000"}</span>
-                <span className="text-xs text-muted-foreground font-semibold">/ {billingCycle === "monthly" ? "mo" : "yr"}</span>
-              </div>
-              <div className="text-[10px] text-emerald-500 font-bold">Only LKR 50/day</div>
+              <div className="pt-2 font-black text-2xl">Free activation</div>
+              <div className="text-[10px] text-emerald-500 font-bold">No payment required</div>
             </CardHeader>
             <CardContent className="space-y-6">
               <ul className="space-y-2.5 text-xs text-muted-foreground">
@@ -423,7 +348,7 @@ export const Billing: React.FC = () => {
                   disabled={planActionLoading}
                   className="w-full text-xs rounded-2xl py-5 bg-violet-600 hover:bg-violet-700 text-white"
                 >
-                  {currentPlan === "premium" ? "Downgrade to Pro" : "Upgrade to Pro"}
+                  {currentPlan === "premium" ? "Switch to Pro" : "Activate Pro"}
                 </Button>
               )}
             </CardContent>
@@ -537,7 +462,7 @@ export const Billing: React.FC = () => {
               <FileText className="w-4 h-4 text-indigo-500" />
               Receipt Billing History
             </CardTitle>
-            <CardDescription className="text-xs">Download professional PDF receipts of your subscription renewals</CardDescription>
+            <CardDescription className="text-xs">View payment records saved from previous subscriptions</CardDescription>
           </CardHeader>
           <CardContent className="flex-1 flex flex-col justify-between p-4 pt-0">
             <div className="space-y-2 overflow-y-auto max-h-52 flex-1 pr-1">

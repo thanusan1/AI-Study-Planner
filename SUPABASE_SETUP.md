@@ -2,7 +2,7 @@
 
 ## Configure the app
 
-Create a Supabase project and copy `.env.example` to `.env.local`. Set the project URL and public anon/publishable key. These public values are safe for browser use; never expose a service-role key or Stripe secret.
+Create a Supabase project and copy `.env.example` to `.env.local`. Set the project URL and public anon/publishable key. These public values are safe for browser use; never expose a service-role key.
 
 Install the Supabase CLI, authenticate, and link this directory to the project before applying the migration:
 
@@ -18,10 +18,11 @@ Alternatively, run the migration files in the Supabase SQL Editor in timestamp o
 2. `supabase/migrations/20261201150000_ai_request_limits.sql`
 3. `supabase/migrations/20261201163846_remove_ai_request_limits.sql`
 4. `supabase/migrations/20261201172500_activate_premium_without_payment.sql`
+5. `supabase/migrations/20261201173000_remove_payment_processor_and_activate_plans.sql`
 
 The schema retains the 16 declared data groups and their application fields, adds text primary keys and relational constraints, indexes common ownership/date lookups, and enables RLS on every table. RLS grants personal data access only to the authenticated owner. Public rooms are shared; private rooms require a unique invitation token, and membership is granted through a database function before private data becomes visible. The migration also defines database-side plan/credit procedures and realtime publication for room tables.
 
-The Billing page activates Premium without payment. Apply the latest migration before using this action; the database function only updates the authenticated user's own plan.
+The Billing page activates Pro and Premium without payment. Apply the latest migration before using these actions; the database functions only update the authenticated user's own plan.
 
 ## Authentication
 
@@ -29,29 +30,11 @@ In **Authentication → Providers**, enable Email. Google OAuth sign-in is not u
 
 The app uses Supabase's persistent browser session. Password reset links return to `/?flow=reset-password`; add that URL to the allowed redirect list.
 
-## Edge Functions and billing
+## Plan management
 
-Deploy the functions:
+Pro and Premium are activated directly through authenticated database functions and do not require a payment provider. The app preserves historical billing records. If accounts have active subscriptions from an older deployment, cancel them in the provider dashboard before changing those accounts; the plan functions reject accounts that still have a legacy subscription ID.
 
-```sh
-supabase functions deploy stripe-checkout
-supabase functions deploy stripe-cancel
-supabase functions deploy stripe-webhook
-```
-
-Supabase automatically provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not try to add these reserved `SUPABASE_*` names as custom secrets. Set the app URL and Stripe-specific values:
-
-```text
-APP_URL
-STRIPE_SECRET_KEY
-STRIPE_WEBHOOK_SECRET
-STRIPE_PRO_MONTHLY_PRICE_ID
-STRIPE_PRO_YEARLY_PRICE_ID
-STRIPE_PREMIUM_MONTHLY_PRICE_ID
-STRIPE_PREMIUM_YEARLY_PRICE_ID
-```
-
-Configure a Stripe webhook for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `customer.subscription.deleted` at the deployed `stripe-webhook` function URL. Checkout and cancellation functions validate the user's Supabase session; the webhook verifies Stripe signatures and uses the service-role key only server-side. The free-plan action cancels an active Stripe subscription immediately before downgrading the account.
+If payment Edge Functions were deployed previously, remove them from the Supabase project after canceling any active subscriptions and removing their webhook configuration. Deleting the local function source does not remove a deployed function or stop subscription renewals.
 
 ## Storage and AI
 

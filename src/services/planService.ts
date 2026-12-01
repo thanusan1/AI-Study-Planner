@@ -79,58 +79,29 @@ class PlanService {
     return mapPlan(row as PlanDatabaseRow);
   }
 
-  // ========== CREATE REAL STRIPE CHECKOUT SESSION ==========
-  async createStripeCheckoutSession(
+  async activatePlan(
     userId: string,
-    plan: "pro",
-    cycle: "monthly" | "yearly"
-  ): Promise<string> {
-    try {
-      await this.assertCurrentUser(userId);
-      const { data, error } = await supabase.functions.invoke("stripe-checkout", {
-        body: { plan, cycle },
-      });
-      if (error) throw error;
-      if (typeof data?.url !== "string") {
-        throw new Error("The Stripe checkout function returned no checkout URL.");
-      }
-      return data.url;
-    } catch (error) {
-      console.error("Error creating Stripe checkout session:", error);
-      throw error;
-    }
-  }
-
-  async activatePremium(userId: string): Promise<UserPlan> {
+    plan: "pro" | "premium",
+  ): Promise<UserPlan> {
     await this.assertCurrentUser(userId);
-    const { data, error } = await supabase.rpc("activate_premium_plan");
+    const { data, error } = await supabase.rpc("activate_plan_without_payment", {
+      target_plan: plan,
+    });
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
-    if (!row) throw new Error("Supabase did not return the activated Premium plan.");
-    const plan = mapPlan(row as PlanDatabaseRow);
-    window.dispatchEvent(new CustomEvent("studyPlanChanged", { detail: plan }));
-    return plan;
+    if (!row) throw new Error("Supabase did not return the activated plan.");
+    const updatedPlan = mapPlan(row as PlanDatabaseRow);
+    window.dispatchEvent(new CustomEvent("studyPlanChanged", { detail: updatedPlan }));
+    return updatedPlan;
   }
 
-  // ========== DOWNGRADE TO FREE ==========
+  // ========== SWITCH TO FREE ==========
   async downgradeToFree(userId: string): Promise<UserPlan> {
     await this.assertCurrentUser(userId);
-    const { data, error } = await supabase.functions.invoke("stripe-cancel");
-    if (error) throw error;
-    const row = data?.plan as PlanDatabaseRow | undefined;
-    if (!row) throw new Error("Supabase did not return the downgraded plan.");
-    const plan = mapPlan(row as PlanDatabaseRow);
-    window.dispatchEvent(new CustomEvent("studyPlanChanged", { detail: plan }));
-    return plan;
-  }
-
-  // ========== ACTIVE PRO TRIAL ==========
-  async activateTrial(userId: string): Promise<UserPlan> {
-    await this.assertCurrentUser(userId);
-    const { data, error } = await supabase.rpc("activate_user_trial");
+    const { data, error } = await supabase.rpc("downgrade_user_plan");
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
-    if (!row) throw new Error("Supabase did not return the trial plan.");
+    if (!row) throw new Error("Supabase did not return the updated plan.");
     const plan = mapPlan(row as PlanDatabaseRow);
     window.dispatchEvent(new CustomEvent("studyPlanChanged", { detail: plan }));
     return plan;
@@ -242,7 +213,7 @@ class PlanService {
       doc.setTextColor(gray.r, gray.g, gray.b);
       doc.text(`Invoice ID: ${invoice.invoiceId}`, 20, 93);
       doc.text(`Billing Date: ${invoice.date}`, 85, 93);
-      doc.text("Status: PAID (SECURE STRIPE)", 140, 93);
+      doc.text("Status: PAID", 140, 93);
 
       doc.line(20, 100, 190, 100);
 
@@ -283,7 +254,7 @@ class PlanService {
       doc.setFontSize(8);
       doc.setTextColor(gray.r, gray.g, gray.b);
       doc.text("Thank you for choosing ZicZo AI for your learning!", 105, 170, { align: "center" });
-      doc.text("This receipt was generated securely via Stripe Checkout Integration protocols.", 105, 175, { align: "center" });
+      doc.text("This receipt reflects payment recorded in your billing history.", 105, 175, { align: "center" });
 
       // Save PDF
       doc.save(`Invoice-${invoice.invoiceId}.pdf`);
