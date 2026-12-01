@@ -156,7 +156,7 @@ const Sidebar: React.FC<{
         </div>
 
         {/* Navigation Section */}
-        <div className="flex-1 overflow-y-auto py-6 px-4 space-y-6">
+        <div className="min-h-0 flex-1 overflow-y-auto py-6 px-4 space-y-6">
           <div className="space-y-1.5">
             <div className="text-[10px] font-extrabold text-muted-foreground px-3.5 uppercase tracking-widest opacity-60">
               Workspace
@@ -199,7 +199,7 @@ const Sidebar: React.FC<{
         </div>
 
         {/* Profile Card & Bottom Actions */}
-        <div className="p-4 border-t border-border mt-auto bg-background/20 dark:bg-zinc-950/20">
+        <div className="shrink-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] border-t border-border mt-auto bg-background/20 dark:bg-zinc-950/20">
           <div className="flex items-center justify-between mb-4 p-2 bg-background/55 dark:bg-zinc-900/30 rounded-2xl border border-border/40 backdrop-blur-sm">
             <div className="flex items-center gap-3 overflow-hidden">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 text-white flex items-center justify-center font-bold text-xs shadow-md shadow-indigo-500/10 shrink-0">
