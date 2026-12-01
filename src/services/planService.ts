@@ -82,7 +82,7 @@ class PlanService {
   // ========== CREATE REAL STRIPE CHECKOUT SESSION ==========
   async createStripeCheckoutSession(
     userId: string,
-    plan: "pro" | "premium",
+    plan: "pro",
     cycle: "monthly" | "yearly"
   ): Promise<string> {
     try {
@@ -99,6 +99,17 @@ class PlanService {
       console.error("Error creating Stripe checkout session:", error);
       throw error;
     }
+  }
+
+  async activatePremium(userId: string): Promise<UserPlan> {
+    await this.assertCurrentUser(userId);
+    const { data, error } = await supabase.rpc("activate_premium_plan");
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error("Supabase did not return the activated Premium plan.");
+    const plan = mapPlan(row as PlanDatabaseRow);
+    window.dispatchEvent(new CustomEvent("studyPlanChanged", { detail: plan }));
+    return plan;
   }
 
   // ========== DOWNGRADE TO FREE ==========

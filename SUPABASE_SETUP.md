@@ -16,8 +16,12 @@ Alternatively, run the migration files in the Supabase SQL Editor in timestamp o
 
 1. `supabase/migrations/20261201000000_study_planner.sql`
 2. `supabase/migrations/20261201150000_ai_request_limits.sql`
+3. `supabase/migrations/20261201163846_remove_ai_request_limits.sql`
+4. `supabase/migrations/20261201172500_activate_premium_without_payment.sql`
 
 The schema retains the 16 declared data groups and their application fields, adds text primary keys and relational constraints, indexes common ownership/date lookups, and enables RLS on every table. RLS grants personal data access only to the authenticated owner. Public rooms are shared; private rooms require a unique invitation token, and membership is granted through a database function before private data becomes visible. The migration also defines database-side plan/credit procedures and realtime publication for room tables.
+
+The Billing page activates Premium without payment. Apply the latest migration before using this action; the database function only updates the authenticated user's own plan.
 
 ## Authentication
 

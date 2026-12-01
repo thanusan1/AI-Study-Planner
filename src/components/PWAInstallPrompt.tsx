@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { X, Download, Wifi, Bell, Smartphone } from "lucide-react";
+import { toast } from "sonner";
+import { PWA_INSTALL_REQUEST_EVENT } from "../utils/pwaInstall";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,37 +14,76 @@ export const PWAInstallPrompt: React.FC = () => {
   const [isInstalled, setIsInstalled] = useState(false);
   const [installing, setInstalling] = useState(false);
 
-  useEffect(() => {
-    // Already installed as PWA
-    if (window.matchMedia("(display-mode: standalone)").matches) {
-      setIsInstalled(true);
+  const handleInstall = useCallback(async () => {
+    if (isInstalled) {
+      toast.info("ZicZo AI is already installed.");
       return;
     }
 
-    // Dismissed recently (wait 7 days)
-    const dismissed = localStorage.getItem("pwa-install-dismissed");
-    if (dismissed && Date.now() - parseInt(dismissed) < 7 * 24 * 60 * 60 * 1000) return;
+    if (!deferredPrompt) {
+      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      toast.info(
+        isIos
+          ? "To install, tap Share, then choose Add to Home Screen."
+          : "To install, open your browser menu and choose Install app or Add to Home Screen.",
+      );
+      return;
+    }
 
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setTimeout(() => setShowBanner(true), 3000);
+    setInstalling(true);
+    try {
+      await deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") setIsInstalled(true);
+      setDeferredPrompt(null);
+      setShowBanner(false);
+    } catch (error) {
+      console.error("Failed to start app installation:", error);
+      toast.error("Unable to start installation. Please try again.");
+    } finally {
+      setInstalling(false);
+    }
+  }, [deferredPrompt, isInstalled]);
+
+  useEffect(() => {
+    const installed = window.matchMedia("(display-mode: standalone)").matches;
+    setIsInstalled(installed);
+
+    const dismissedAt = Number(localStorage.getItem("pwa-install-dismissed"));
+    const dismissedRecently =
+      dismissedAt > 0 && Date.now() - dismissedAt < 7 * 24 * 60 * 60 * 1000;
+
+    let bannerTimer: number | undefined;
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+      if (!dismissedRecently && !installed) {
+        bannerTimer = window.setTimeout(() => setShowBanner(true), 3000);
+      }
+    };
+    const handleAppInstalled = () => {
+      setIsInstalled(true);
+      setShowBanner(false);
+      setDeferredPrompt(null);
     };
 
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+      if (bannerTimer !== undefined) window.clearTimeout(bannerTimer);
+    };
   }, []);
 
-  const handleInstall = async () => {
-    if (!deferredPrompt) return;
-    setInstalling(true);
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === "accepted") setIsInstalled(true);
-    setDeferredPrompt(null);
-    setShowBanner(false);
-    setInstalling(false);
-  };
+  useEffect(() => {
+    const handleInstallRequest = () => {
+      void handleInstall();
+    };
+    window.addEventListener(PWA_INSTALL_REQUEST_EVENT, handleInstallRequest);
+    return () =>
+      window.removeEventListener(PWA_INSTALL_REQUEST_EVENT, handleInstallRequest);
+  }, [handleInstall]);
 
   const handleDismiss = () => {
     setShowBanner(false);

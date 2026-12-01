@@ -36,7 +36,7 @@ export const Billing: React.FC = () => {
   
   // Payment toggle & modal state
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [planActionLoading, setPlanActionLoading] = useState(false);
 
   useEffect(() => {
     loadBillingData();
@@ -98,29 +98,48 @@ export const Billing: React.FC = () => {
     return { color: "bg-emerald-500", text: "Healthy Balance", textColor: "text-emerald-500", border: "border-emerald-500/20" };
   }, [usagePercentage]);
 
-  // ========== STRIPE SECURE PAYMENT ACTIONS ==========
+  // ========== PLAN UPGRADE ACTIONS ==========
   const handleUpgradeClick = async (planType: "pro" | "premium") => {
     if (!userId) {
-      toast.error("You must be signed in to start checkout.");
+      toast.error("You must be signed in to change plans.");
       return;
     }
-    setCheckoutLoading(true);
-    const toastId = toast.loading(`Connecting to Stripe Gateway for ${planType === "pro" ? "Scholar Pro" : "Elite Premium"}...`);
+    setPlanActionLoading(true);
+    const toastId = toast.loading(
+      planType === "premium"
+        ? "Activating complimentary Premium..."
+        : "Connecting to Stripe Gateway for Scholar Pro...",
+    );
     try {
+      if (planType === "premium") {
+        const updatedPlan = await planService.activatePremium(userId);
+        setPlan(updatedPlan);
+        toast.dismiss(toastId);
+        toast.success("Premium is active. No payment required.");
+        return;
+      }
+
       const checkoutUrl = await planService.createStripeCheckoutSession(userId, planType, billingCycle);
       toast.dismiss(toastId);
       toast.success("Redirecting to Stripe secure checkout...");
       window.location.href = checkoutUrl;
     } catch (err) {
       toast.dismiss(toastId);
-      console.error("Stripe Webhook/Session Redirect Failed:", err);
+      console.error(
+        planType === "premium"
+          ? "Failed to activate Premium plan:"
+          : "Stripe checkout failed:",
+        err,
+      );
       toast.error(
         err instanceof Error
           ? err.message
-          : "Unable to start secure Stripe checkout.",
+          : planType === "premium"
+            ? "Unable to activate Premium."
+            : "Unable to start secure Stripe checkout.",
       );
     } finally {
-      setCheckoutLoading(false);
+      setPlanActionLoading(false);
     }
   };
 
@@ -187,7 +206,6 @@ export const Billing: React.FC = () => {
                 {statusType === "trial" && (
                   <Badge className="bg-cyan-500/10 text-cyan-600 border-cyan-500/20 uppercase font-black tracking-widest text-[9px] animate-pulse">7-Day Free Trial</Badge>
                 )}
-                <Badge variant="outline" className="text-xs text-muted-foreground">Stripe Verified</Badge>
               </div>
 
               <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
@@ -248,6 +266,7 @@ export const Billing: React.FC = () => {
                 {currentPlan !== "premium" && (
                   <button 
                     onClick={() => handleUpgradeClick(currentPlan === "free" ? "pro" : "premium")}
+                    disabled={planActionLoading}
                     className="px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-[11px] transition-colors"
                   >
                     Quick Upgrade
@@ -399,7 +418,11 @@ export const Billing: React.FC = () => {
               {currentPlan === "pro" ? (
                 <Button disabled className="w-full text-xs rounded-2xl py-5 bg-violet-500/10 text-violet-500 hover:bg-violet-500/10">Active Tier</Button>
               ) : (
-                <Button onClick={() => handleUpgradeClick("pro")} className="w-full text-xs rounded-2xl py-5 bg-violet-600 hover:bg-violet-700 text-white">
+                <Button
+                  onClick={() => handleUpgradeClick("pro")}
+                  disabled={planActionLoading}
+                  className="w-full text-xs rounded-2xl py-5 bg-violet-600 hover:bg-violet-700 text-white"
+                >
                   {currentPlan === "premium" ? "Downgrade to Pro" : "Upgrade to Pro"}
                 </Button>
               )}
@@ -416,11 +439,8 @@ export const Billing: React.FC = () => {
               <span className="text-[10px] font-extrabold text-amber-500 uppercase tracking-widest">Elite</span>
               <CardTitle className="text-xl font-bold mt-1">Premium Plan 👑</CardTitle>
               <CardDescription className="text-xs">Competitive exams & power users</CardDescription>
-              <div className="pt-2 font-black text-2xl flex items-baseline gap-1.5">
-                <span>{billingCycle === "monthly" ? "LKR 2,500" : "LKR 20,000"}</span>
-                <span className="text-xs text-muted-foreground font-semibold">/ {billingCycle === "monthly" ? "mo" : "yr"}</span>
-              </div>
-              <div className="text-[10px] text-emerald-500 font-bold">Less than LKR 85/day</div>
+              <div className="pt-2 font-black text-2xl">Free activation</div>
+              <div className="text-[10px] text-emerald-500 font-bold">No payment required</div>
             </CardHeader>
             <CardContent className="space-y-6">
               <ul className="space-y-2.5 text-xs text-muted-foreground">
@@ -452,7 +472,13 @@ export const Billing: React.FC = () => {
               {currentPlan === "premium" ? (
                 <Button disabled className="w-full text-xs rounded-2xl py-5 bg-amber-500/10 text-amber-500 hover:bg-amber-500/10">Active Tier</Button>
               ) : (
-                <Button onClick={() => handleUpgradeClick("premium")} className="w-full text-xs rounded-2xl py-5 bg-amber-500 hover:bg-amber-600 text-white">Upgrade to Premium</Button>
+                <Button
+                  onClick={() => handleUpgradeClick("premium")}
+                  disabled={planActionLoading}
+                  className="w-full text-xs rounded-2xl py-5 bg-amber-500 hover:bg-amber-600 text-white"
+                >
+                  {planActionLoading ? "Activating..." : "Activate Premium"}
+                </Button>
               )}
             </CardContent>
           </Card>
